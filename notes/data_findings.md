@@ -73,3 +73,33 @@ Takeaways
 - **Inside the settlement minute, ignoring the TWAP is very costly:** the naive spot model's loss *rises* in the last 10 s (it reacts to spot moves that can no longer change the locked-in average), while the TWAP model keeps improving. This is the mechanism behind H2a.
 - Before the window both models are about equal; the TWAP model is slightly overconfident there (ECE 0.015–0.022 vs 0.010–0.017), a sign BTC's short-term variance exceeds the normal-model estimate (fat tails). That's a target for the ML correction.
 - The TWAP model's loss plateaus at ~0.047 for s ≤ 10: the floor set by our ~$7 proxy noise on markets settling near the strike. Real traders watching the true BRTI can do better than us there, so the very last seconds need care in Step 4.
+
+## Step 4 — H1: does pricing break down near settlement? (first pass, 1,521 markets)
+
+Sample: 1,521 contracts (a random subset of the year, still downloading), 330 days,
+42,413 snapshots. Script: `scripts/test_h1.py`; table `data/h1_horizons.csv`;
+chart `figures/h1_pricing_by_horizon.png`. CIs: block bootstrap over days (2,000 reps).
+
+**Result: H1 is not supported on average.** The market's log loss is lower than our
+TWAP fair value at every horizon (gap −0.003 at 14 min, −0.02 to −0.03 from 5 min to
+5 s; the 95% CI excludes zero at 27 of 28 horizons). Calibration error stays ≤ ~1.5%
+in the final minute and falls to 0.4% at 5 s.
+
+| window | LL market | LL TWAP FV | LL naive FV | median abs. deviation (near / far strike) |
+|---|---|---|---|---|
+| 3–14 min | 0.534 | 0.547 | 0.545 | 2.7¢ / 2.7¢ |
+| 60–180 s | 0.189 | 0.210 | 0.211 | 6.3¢ / 0.7¢ |
+| final 60 s | 0.056 | 0.074 | 0.106 | 5.4¢ / 0.1¢ |
+
+Reading:
+- The TWAP correction matters: inside the final minute the naive spot model's loss
+  rises again (0.09 → 0.13), while the TWAP model and the market keep improving.
+  The market prices the settlement average, not the spot price (evidence on H2a).
+- Inside the final minute, the gap is mostly an information advantage: traders see
+  the real BRTI, while we carry about $7 of Binance-proxy noise. That noise shows up
+  only when BTC is near the strike (5–8¢ median deviation vs 0.1¢ far from it).
+- Before the window (3–14 min), proxy noise is negligible, yet the market still wins
+  by 0.01–0.02. The market has information beyond spot + realized vol (fat tails /
+  vol regime, leads from other venues). That is what the ML model in H3 has to beat.
+- Caveat: this is the average. "Last-second anomalies" may be rare tail events that
+  an average hides; next, look at the tails (confidently wrong prices, late jumps).
