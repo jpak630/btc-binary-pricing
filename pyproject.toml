@@ -1,0 +1,20 @@
+﻿[project]
+name = "kbtc"
+version = "0.1.0"
+description = "Pricing 15-minute Bitcoin binary contracts on prediction markets"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pandas", "pyarrow", "requests", "scipy", "scikit-learn", "lightgbm", "matplotlib", "truststore"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
