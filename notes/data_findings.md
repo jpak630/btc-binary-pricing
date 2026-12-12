@@ -51,3 +51,25 @@ Binance BTCUSDT 60 s average minus Kalshi's official settlement value:
 - First build: 119 markets, 3,435 rows. 81.5% of rows priced at the rebuilt mid, the rest at the last trade (one side missing or the quote crossed).
 - Final TWAP (proxy) vs outcome: 97.5% agreement (consistent with the above).
 - Trading slows in the last 10 s (median last-trade age ~1 s vs ~0.1 s earlier), as outcomes become decided.
+
+# Step 3 results (2026-12-12): fair value (scripts/calibrate_fairvalue.py)
+Split: train = markets closing before 2026-06-01 (13k), test = after (18,365 markets). BTC data only.
+- Proxy noise σ_p = **$6.92** (std of predicted vs official settlement TWAP, train)
+- Volatility: EWMA of 5 s log returns; best half-life **300 s** (tried 60–7200; interior optimum)
+- Monte Carlo test caught that the continuous-time TWAP variance (s³/3W²) understates the discrete 1-print-per-second variance by ~8% at 20 s left, so the code uses the exact discrete sums.
+
+Test-period log loss (lower is better; 0.693 = coin flip):
+| s to close | naive (spot) | TWAP-aware | TWAP improvement |
+|---|---|---|---|
+| 840 | 0.663 | 0.664 | ≈ 0 |
+| 300 | 0.399 | 0.401 | ≈ 0 (slightly worse) |
+| 120 | 0.238 | 0.242 | ≈ 0 |
+| 60 | 0.134 | 0.123 | 8% |
+| 30 | 0.085 | 0.060 | 29% |
+| 10 | 0.082 | 0.047 | 43% |
+| 2 | 0.120 | 0.047 | 61% |
+
+Takeaways
+- **Inside the settlement minute, ignoring the TWAP is very costly:** the naive spot model's loss *rises* in the last 10 s (it reacts to spot moves that can no longer change the locked-in average), while the TWAP model keeps improving. This is the mechanism behind H2a.
+- Before the window both models are about equal; the TWAP model is slightly overconfident there (ECE 0.015–0.022 vs 0.010–0.017), a sign BTC's short-term variance exceeds the normal-model estimate (fat tails). That's a target for the ML correction.
+- The TWAP model's loss plateaus at ~0.047 for s ≤ 10: the floor set by our ~$7 proxy noise on markets settling near the strike. Real traders watching the true BRTI can do better than us there, so the very last seconds need care in Step 4.

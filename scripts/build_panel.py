@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from kbtc.fairvalue import VOL_HALFLIFE_S, fv_naive, fv_twap, realized_vol
 from kbtc.quotes import add_mid, quote_at
 from kbtc.reference import SpotSeries, anchors, bad_metadata, basis_known_at, unix_s
 
@@ -66,6 +67,12 @@ def main():
     twap[inside & (df["s"].to_numpy() == 60)] = np.nan       # no seconds elapsed yet
     df["twap_so_far"] = twap
     df["elapsed_in_window"] = np.clip(60 - df["s"], 0, 60)
+
+    # Fair values (Step 3): volatility known at t, naive spot digital vs TWAP-aware digital
+    vol = realized_vol(spot.price, VOL_HALFLIFE_S)
+    df["sigma"] = vol[t_s - spot.t0 - 1]
+    df["fv_naive"] = fv_naive(df["spot"], df["strike"], df["s"], df["sigma"])
+    df["fv_twap"] = fv_twap(df["spot"], df["strike"], df["s"], df["sigma"], A=df["twap_so_far"])
 
     df = df.sort_values(["close_time", "s"], ascending=[True, False]).reset_index(drop=True)
     df.to_parquet(DATA / "panel.parquet", index=False)
