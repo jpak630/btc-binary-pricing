@@ -103,3 +103,33 @@ Reading:
   vol regime, leads from other venues). That is what the ML model in H3 has to beat.
 - Caveat: this is the average. "Last-second anomalies" may be rare tail events that
   an average hides; next, look at the tails (confidently wrong prices, late jumps).
+
+## Step 5 — tail events in the final minute (first pass, same 1,521 markets)
+
+Script `scripts/tails.py`; jumps saved to `data/tail_jumps.parquet`; chart
+`figures/tail_calibration.png`. CIs are day-block bootstrap.
+
+**A. Confidently wrong prices: none beyond what prices imply.** Favourites priced
+90–99¢ lose about as often as implied (e.g. 95–98¢: 2.9% actual vs 3.3% implied).
+At 99¢+ they lose *less* than implied (0.14% vs 0.31%, CI 0.03–0.30%): a small
+favourite–longshot bias. Whether it survives fees and the 0.1¢ tick belongs to the
+economics step. The 81 confidently wrong snapshots (29 markets) settled a median
+$6.75 from the strike: genuine coin flips, not anomalies.
+
+**B. Late jumps (≥ 20¢ in 5 s, fresh quotes):** 200 jumps in 124 of 868 markets.
+- 157 are BTC-justified (fair value moved 25¢ on average). They are informative:
+  the outcome followed the jump 78% of the time, and log loss fell 1.05 → 0.46.
+- 42 are unexplained (fair value moved < 5¢). The outcome followed them only 57%
+  of the time (CI 41–73%), vs 71% implied by the post-jump price, and log loss got
+  *worse* (0.64 → 0.70). That points to uninformed moves, but n = 42 is too small
+  to be conclusive. They are not quickly reversed (18%, same as justified jumps).
+- Caveat: unexplained jumps occur almost only near the strike (15 vs 0.45 per
+  1,000 steps), where our Binance proxy is noisiest. Some may be real BRTI moves
+  we can't see.
+
+**C. Clustering:** the lowest-volume quartile has the highest unexplained-jump rate
+(12.9 per 1,000 steps vs 4.9–9.0 for the others). There is no time-of-day pattern.
+
+Bottom line so far: the market is efficient on average and in the tails. The one
+manipulation-like signal (uninformed near-strike jumps, concentrated in thin
+markets) is weak at this sample size. Rerun on the full download (~20× more data).
