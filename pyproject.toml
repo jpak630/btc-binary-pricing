@@ -1,4 +1,4 @@
-﻿[project]
+[project]
 name = "kbtc"
 version = "0.1.0"
 description = "Pricing 15-minute Bitcoin binary contracts on prediction markets"

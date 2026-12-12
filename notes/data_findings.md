@@ -31,3 +31,23 @@ Binance BTCUSDT 60 s average minus Kalshi's official settlement value:
 - For scale: one 15-min σ of BTC ≈ $130 at current prices, so the proxy is fine except right at the strike.
 
 **Improvement:** every market publishes two official 60 s BRTI averages (strike at open, settlement at close), giving an exact anchor every 15 minutes. Estimate the Binance–BRTI basis from the *previous* anchors only (point-in-time, so no look-ahead).
+
+# Step 2 results (2026-12-12)
+
+## Reference price (scripts/validate_reference.py, all 31,389 markets with BTC coverage)
+- Binance minus official, uncorrected: mean +$44.73, MAE $49.52
+- **Corrected** (EWMA basis from anchors known at market open): mean $0.00, **MAE $4.42**, median $3.34, 99th pct $19.67
+- **Same Yes/No result as Kalshi: 98.38%** (507 disagreements). Among markets settling within $10 of the strike, 82.8%. Errors only matter at the strike.
+- Kalshi metadata had 2 corrupt markets (2026-04-13: official value stored as 7.24 instead of ~$72,400). Excluded via a >1% sanity filter.
+- Real basis shock 2026-10-30 (~$200–300 for several hours, USDT stress); the rolling basis tracks it.
+- **Implication for Step 3:** fair value near the strike in the final seconds must include proxy noise (~$4–5) in its variance.
+
+## Bid/ask rebuild (scripts/validate_quotes.py, first 22 recent markets, 330 minute marks)
+- Live quotes (5–95¢): rebuilt mid error median 0.00¢, mean 0.09¢, **97% within 1¢**; true spread averages 0.9¢
+- Last-trade price error: 0.45¢, 5× worse than the rebuilt mid, so use the mid
+- Rerun with ~300 markets once more recent markets are downloaded.
+
+## Panel (scripts/build_panel.py -> data/panel.parquet)
+- First build: 119 markets, 3,435 rows. 81.5% of rows priced at the rebuilt mid, the rest at the last trade (one side missing or the quote crossed).
+- Final TWAP (proxy) vs outcome: 97.5% agreement (consistent with the above).
+- Trading slows in the last 10 s (median last-trade age ~1 s vs ~0.1 s earlier), as outcomes become decided.
