@@ -176,6 +176,6 @@ src/kbtc/     kalshi.py (API client, rate limit) · quotes.py (bid/ask rebuild)
               reference.py (BTC series, BRTI basis) · fairvalue.py (pricing)
 scripts/      downloads · validate_* · build_panel · calibrate_fairvalue
               test_h1 · tails · train_model · economics · run_all
-notes/        research_plan.md (design) · data_findings.md (step-by-step results)
+notes/        data_findings.md (research log: step-by-step results)
 figures/      charts used above
 ```

@@ -1,3 +1,9 @@
+# Research log
+
+Running notes, written as each step was done. Each section states the sample it
+used (the trade download was still in progress, so sample sizes grow from step to
+step). The current numbers, all from one consistent run, are in the README.
+
 # Step 0 findings (2026-12-12)
 
 ## Contract rules (Kalshi KXBTC15M, "BTC price up in next 15 mins?")
