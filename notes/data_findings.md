@@ -165,3 +165,33 @@ Interpretation: relative to public BTC data and order flow, Kalshi's 15-min BTC
 prices are efficient. The market's edge over the closed form (−8.8% log loss) is
 real and is not recoverable from our features. Limitation: 665 training markets.
 Rerun when the full download (~15k training markets) is done.
+
+## Step 7 — economics after fees (3,191 markets; 1,647 never analysed before)
+
+Script `scripts/economics.py`; table `data/economics.csv`. Rules: buy at the rebuilt
+ask (or 1 − bid for No), both sides fresh (≤ 5 s), Kalshi taker fee
+ceil_to_cent(0.07·C·P·(1−P)) per order, one trade per market, day-block CIs.
+"Holdout" = markets downloaded after Steps 4–5 were run.
+
+**No strategy has a positive net P&L with a CI that excludes zero.**
+
+- **A. Buying 95–99¢ favourites:** the Step 5 effect was measured at the *mid*. At
+  the ask it is gone: gross −0.04 to −0.63¢/contract. Best case (≥ 99¢, holdout,
+  100-lot) is +0.03¢ net, CI −0.40 to +0.35. Fee rounding makes 1-lots lose ~1¢.
+- **B. Fading unexplained jumps** (79 trades): −2.1¢/contract, CI −11 to +7.
+  With twice the data, the Step 5 "uninformed jump" signal weakened: the outcome
+  followed unexplained jumps 66% of the time (CI 57–75%) vs 70% implied, and log
+  loss improved after the jump (0.63 → 0.51). The jumps look mostly informed: no
+  manipulation signature at this sample size.
+- **C. Trading TWAP FV vs market:** near the strike it loses (−5.1¢ at a 5¢ edge,
+  CI excludes 0): there the market knows the true BRTI better than our proxy. Far
+  from the strike, a ≥ 10¢ edge gives +2.7¢/contract (435 trades, CI −1.0 to +6.5).
+  Not significant, and it is the best of 9 configurations (multiple testing).
+- Liquidity is not the constraint: thousands of contracts trade on the relevant
+  side in the 60 s before a signal. The constraint is the spread + fees vs a
+  sub-cent edge.
+
+Conclusion: a taker cannot profit from public-data pricing errors in these
+contracts. That is consistent with why firms find prediction markets hard; any
+edge would have to come from market making (earning the spread, maker fees),
+which needs order-book depth data we don't have historically.
