@@ -18,8 +18,8 @@ year of data:
 
 ## Answer
 
-> Results below are on a random sample of **3,565 contracts** (Jan–Dec 2026, 333 days,
-> 99,442 price snapshots). They will be updated when the full 34,353-contract
+> Results below are on a random sample of **4,471 contracts** (Jan–Dec 2026, 333 days,
+> 124,754 price snapshots). They will be updated when the full 34,353-contract
 > download finishes; `python scripts/run_all.py` rebuilds every number and chart.
 
 **The market prices these contracts well, right to the close, and better than a
@@ -28,17 +28,17 @@ textbook model can explain.**
 - **No breakdown near settlement (H1).** The market's log loss is lower than the
   closed-form fair value's at all 28 horizons from 14 minutes to 5 seconds (95%
   day-block bootstrap CI excludes zero at every one). Calibration error stays
-  ≤ 1.1% in the final minute and is 0.4% at 5 s.
+  ≤ 0.7% in the final minute and is 0.4% at 5 s.
 - **Traders price the settlement average (H2a).** In the final minute, the
-  TWAP-aware fair value has **33% lower log loss** than a spot-based digital
-  (0.065 vs 0.097). The spot model gets *worse* inside the averaging window while the
+  TWAP-aware fair value has **34% lower log loss** than a spot-based digital
+  (0.064 vs 0.096). The spot model gets *worse* inside the averaging window while the
   market and the TWAP model keep improving.
-- **No manipulation signature (H2b).** 118 final-minute jumps of ≥ 20¢ in 5 s that
+- **No manipulation signature (H2b).** 155 final-minute jumps of ≥ 20¢ in 5 s that
   BTC doesn't explain occur almost only near the strike. The outcome followed them
-  65% of the time (CI 57–73%) vs 70% implied by the post-jump price, and they made
+  67% of the time (CI 61–74%) vs 71% implied by the post-jump price, and they made
   prices more accurate, not less.
-- **ML does not beat the market (H3).** Out of sample (2,093 contracts, Jun–Dec), the
-  market's log loss is **6.8% lower** than the closed form's. XGBoost on BTC data +
+- **ML does not beat the market (H3).** Out of sample (2,631 contracts, Jun–Dec), the
+  market's log loss is **6.3% lower** than the closed form's. XGBoost on BTC data +
   order flow closes only a small part of that gap. Given the market price, XGBoost
   is worse than the price alone. Boosted from the market price as a base margin, it
   finds no correction that survives out of sample.
@@ -100,7 +100,7 @@ variance by ~8% with 20 s left.
 - **CIs:** block bootstrap over days (2,000 resamples), because snapshots on the
   same day are correlated.
 - **Holdout for economics:** strategies inspired by Step 5's findings are also
-  reported on 2,021 contracts that were downloaded after those findings and never
+  reported on 2,927 contracts that were downloaded after those findings and never
   analysed before.
 
 ### ML model (H3)
@@ -119,14 +119,17 @@ variance by ~8% with 20 s left.
   recalibration.
 - **Feature importance:** mean |SHAP| via XGBoost's TreeSHAP.
 
-| Test log loss (2,093 contracts) | all | 3–14 min | 60–180 s | final minute |
+| Test log loss (2,631 contracts) | all | 3–14 min | 60–180 s | final minute |
 |---|---|---|---|---|
-| Kalshi market | **0.262** | **0.513** | **0.196** | **0.047** |
-| TWAP fair value | 0.281 | 0.527 | 0.219 | 0.069 |
-| Logistic(market, fair value) | 0.263 | 0.515 | 0.199 | **0.046** |
-| XGBoost, no market price | 0.280 | 0.524 | 0.215 | 0.071 |
-| XGBoost, with market price | 0.266 | 0.517 | 0.202 | 0.050 |
-| XGBoost boosted from market | **0.262** | **0.513** | 0.197 | **0.047** |
+| Kalshi market | **0.261** | **0.513** | **0.193** | 0.046 |
+| TWAP fair value | 0.279 | 0.524 | 0.214 | 0.068 |
+| Logistic(market, fair value) | 0.262 | 0.515 | 0.196 | 0.046 |
+| XGBoost, no market price | 0.277 | 0.521 | 0.211 | 0.069 |
+| XGBoost, with market price | 0.265 | 0.516 | 0.200 | 0.049 |
+| XGBoost boosted from market | **0.261** | **0.513** | 0.194 | 0.046 |
+
+In the final minute the market, the logistic recalibration and the boosted model
+are tied (differences < 0.001, CIs include zero).
 
 ![Out-of-sample log loss](figures/h3_logloss_by_horizon.png)
 
@@ -138,10 +141,10 @@ variance by ~8% with 20 s left.
 
 | Strategy (100-lot orders) | trades | net ¢/contract | 95% CI |
 |---|---|---|---|
-| Buy favourite at ask ≥ 99¢ (holdout) | 1,210 | +0.02 | −0.39 to +0.34 |
-| Fade unexplained final-minute jumps | 92 | −2.26 | −10.5 to +6.3 |
-| Fair value vs market, edge ≥ 10¢, BTC > $25 from strike | 495 | +1.91 | −1.3 to +5.2 |
-| Fair value vs market, edge ≥ 5¢, BTC within $25 of strike | 1,044 | −4.87 | −7.7 to −2.0 |
+| Buy favourite at ask ≥ 99¢ (holdout) | 1,755 | −0.03 | −0.37 to +0.26 |
+| Fade unexplained final-minute jumps | 117 | −1.69 | −9.4 to +6.0 |
+| Fair value vs market, edge ≥ 10¢, BTC > $25 from strike | 628 | +2.03 | −0.9 to +4.9 |
+| Fair value vs market, edge ≥ 5¢, BTC within $25 of strike | 1,321 | −3.85 | −6.2 to −1.4 |
 
 The last row loses money reliably: near the strike, traders see the true BRTI and
 our proxy does not.
@@ -152,7 +155,7 @@ our proxy does not.
   over the model is partly this information gap.
 - **Rebuilt quotes.** Quotes come from trades, not the order book. Depth is
   unknown, so the economics assume small size.
-- **Sample.** The sample is 10% of the year so far. The full download will tighten
+- **Sample.** The sample is 13% of the year's contracts so far. The full download will tighten
   every CI.
 - **Kalshi only.** Polymarket's equivalent contracts settle on a Chainlink TWAP,
   but its historical trade endpoints are unavailable.
