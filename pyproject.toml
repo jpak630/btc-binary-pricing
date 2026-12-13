@@ -3,7 +3,8 @@ name = "kbtc"
 version = "0.1.0"
 description = "Pricing 15-minute Bitcoin binary contracts on prediction markets"
 requires-python = ">=3.11"
-dependencies = ["numpy", "pandas", "pyarrow", "requests", "scipy", "scikit-learn", "lightgbm", "matplotlib", "truststore"]
+dependencies = ["numpy", "pandas", "pyarrow", "requests", "scipy", "scikit-learn", "lightgbm",
+    "xgboost", "matplotlib", "truststore"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

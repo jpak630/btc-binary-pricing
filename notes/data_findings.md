@@ -133,3 +133,35 @@ $6.75 from the strike: genuine coin flips, not anomalies.
 Bottom line so far: the market is efficient on average and in the tails. The one
 manipulation-like signal (uninformed near-strike jumps, concentrated in thin
 markets) is weak at this sample size. Rerun on the full download (~20× more data).
+
+## Step 6 — H3: can gradient boosting beat the market? (first pass, 1,972 markets)
+
+Script `scripts/train_model.py`; scores `data/h3_scores.csv`, `data/h3_diffs.csv`;
+charts `figures/h3_logloss_by_horizon.png`, `figures/h3_feature_importance.png`.
+Train: 830 markets closing before 2026-06-01 (665 fit, the last 165 for early
+stopping). Test: 1,142 markets, Jun–Dec 2026 (194 days, 31,976 snapshots).
+
+Test log loss (lower is better):
+
+| window | market | TWAP FV | logistic(mkt, FV) | XGB no mkt | XGB with mkt | XGB boosted from mkt |
+|---|---|---|---|---|---|---|
+| all | **0.268** | 0.292 | 0.272 | 0.293 | 0.276 | **0.268** |
+| 3–14 min | **0.529** | 0.546 | 0.535 | 0.551 | 0.539 | **0.529** |
+| 60–180 s | **0.198** | 0.226 | 0.202 | 0.222 | 0.204 | **0.198** |
+| final minute | **0.047** | 0.074 | **0.047** | 0.073 | 0.051 | **0.047** |
+
+**Result: H3 is not supported at this sample size. No model beats the market.**
+- Without the market price, XGBoost only matches the TWAP fair value (0.293 vs
+  0.292). Public BTC data + order flow carry nothing beyond the closed form; SHAP
+  puts nearly all weight on the fair value, then vol, TWAP-so-far, distance.
+- With the market price as a feature, XGBoost is *worse* than the price alone
+  (+2.8%, CI excludes 0). Trees re-approximate a smooth input in steps.
+- Boosted from the market (base margin = logit price, trees learn a correction),
+  early stopping keeps 1 tree: no learnable correction on validation. LightGBM
+  agrees with XGBoost throughout (slightly worse).
+- Logistic recalibration of (market, FV) ties the market in the final minute.
+
+Interpretation: relative to public BTC data and order flow, Kalshi's 15-min BTC
+prices are efficient. The market's edge over the closed form (−8.8% log loss) is
+real and is not recoverable from our features. Limitation: 665 training markets.
+Rerun when the full download (~15k training markets) is done.
