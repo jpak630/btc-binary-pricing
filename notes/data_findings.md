@@ -201,3 +201,29 @@ Conclusion: a taker cannot profit from public-data pricing errors in these
 contracts. That is consistent with why firms find prediction markets hard; any
 edge would have to come from market making (earning the spread, maker fees),
 which needs order-book depth data we don't have historically.
+
+## Rerun on 17,726 markets (2026-12-15)
+
+Download about half done (17,726 usable of 34,353; 494,531 snapshots, 333 days).
+`python scripts/run_all.py`, no code changes. Everything from Steps 4–7 holds; CIs
+are roughly half as wide.
+
+- **H1:** market beats TWAP FV at all 28 horizons (every CI excludes 0). Final
+  minute: market 0.044, TWAP 0.062, naive 0.093 (TWAP 33% below naive). Market ECE
+  ≤ 0.7% in the final minute, 0.4% at 5 s.
+- **Tails:** ≥ 99¢ favourites (mid) lose 0.05% vs 0.30% implied. 558 unexplained
+  jumps in 413 markets; outcome followed them 72.0% (CI 68.6–75.6) vs 72.1%
+  implied, log loss 0.69 → 0.48 after. The earlier gap (67% vs 71%) was noise.
+  Rate near strike 17.0 vs 2.3 per 1,000 steps far.
+- **H3** (train 7,294 / test 10,432 markets): market 0.2558, FV 0.2736 (market
+  6.5% lower), XGB no-market 0.2720, XGB with-market 0.2585, resid-market 0.2559.
+  New: resid-market keeps 73 trees (was 1–50) and is 1.4% better than the market
+  in the final minute, CI −0.0011 to −0.0000. Borderline, one of 28 comparisons;
+  worse than the market at 60–180 s (+0.7%, CI excludes 0). Top SHAP feature in
+  the correction is z_fv: the trees nudge the price toward the closed form late.
+  Worth a dedicated test on the full data, not a claim yet.
+- **Economics** (holdout 16,182 markets, 100-lot): favourite ≥ 99¢ +0.07¢ (CI
+  −0.06 to +0.19); fade jumps −3.4¢ (CI −7.4 to +0.7, 410 trades); FV ≥ 10¢ far
+  from strike +1.66¢ (CI −0.02 to +3.4, 2,396 trades); FV ≥ 5¢ near strike −1.9¢
+  (CI −3.3 to −0.6). Still no after-fee taker edge. The far-from-strike FV signal
+  is the one to watch on the full sample.
